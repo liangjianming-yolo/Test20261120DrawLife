@@ -3,11 +3,6 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// 未配置 Firebase 时，仍然可以构建并测试本地功能。
-if (file("google-services.json").isFile) {
-    pluginManager.apply("com.google.gms.google-services")
-}
-
 android {
     namespace = "com.test.test20261120drawlife"
     compileSdk {
@@ -42,11 +37,6 @@ android {
 
 dependencies {
     implementation(project(":background-toolkit"))
-    constraints {
-        implementation(libs.androidx.fragment) {
-            because("Play services brings in Fragment 1.1.0, which predates the Activity Result permission API")
-        }
-    }
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

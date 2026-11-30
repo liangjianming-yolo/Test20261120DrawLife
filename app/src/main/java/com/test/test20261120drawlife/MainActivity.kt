@@ -41,7 +41,6 @@ import com.drawlife.backgroundtoolkit.BackgroundToolkit
 import com.drawlife.backgroundtoolkit.background.alarm.AlarmScheduleStatus
 import com.drawlife.backgroundtoolkit.background.alarm.DailyAlarmPlan
 import com.test.test20261120drawlife.background.DemoToolbarNotification
-import com.test.test20261120drawlife.fcm.FcmTestPanel
 import com.test.test20261120drawlife.ui.theme.Test20261120DrawLifeTheme
 import java.time.Instant
 import java.time.ZonedDateTime
@@ -90,6 +89,7 @@ class MainActivity : ComponentActivity() {
                         onScheduleSameMinute = ::scheduleSameMinute,
                         onAlarmPermissionSettings = ::openAlarmPermissionSettings,
                         onCancelAlarm = ::cancelReminder,
+                        onStopForegroundService = { BackgroundToolkit.stopToolbar(this) },
                         onNotificationSettings = {
                             startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                                 putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
@@ -219,6 +219,7 @@ private fun ForegroundTestScreen(
     onScheduleSameMinute: () -> Unit,
     onAlarmPermissionSettings: () -> Unit,
     onCancelAlarm: (TestReminder) -> Unit,
+    onStopForegroundService: () -> Unit,
     onNotificationSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -234,6 +235,9 @@ private fun ForegroundTestScreen(
         }
         TextButton(onClick = onNotificationSettings) {
             Text(stringResource(R.string.test_notification_settings))
+        }
+        TextButton(onClick = onStopForegroundService) {
+            Text(stringResource(R.string.test_stop_foreground_service))
         }
 
         Text(stringResource(R.string.alarm_title), style = MaterialTheme.typography.titleLarge)
@@ -258,8 +262,6 @@ private fun ForegroundTestScreen(
                 onCancel = { onCancelAlarm(reminder) }
             )
         }
-
-        FcmTestPanel()
     }
 }
 
@@ -309,6 +311,7 @@ private fun ForegroundTestPreview() {
             onScheduleSameMinute = {},
             onAlarmPermissionSettings = {},
             onCancelAlarm = {},
+            onStopForegroundService = {},
             onNotificationSettings = {}
         )
     }

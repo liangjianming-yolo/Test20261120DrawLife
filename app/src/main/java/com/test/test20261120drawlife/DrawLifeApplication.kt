@@ -8,7 +8,6 @@ import com.drawlife.backgroundtoolkit.BackgroundToolkit
 import com.test.test20261120drawlife.background.DemoDailyReminderNotification
 import com.test.test20261120drawlife.background.DemoHeartbeat
 import com.test.test20261120drawlife.background.DemoToolbarNotification
-import com.test.test20261120drawlife.fcm.DemoFcmMessageHandler
 
 internal const val LOG_TAG = "DrawLife"
 
@@ -22,14 +21,12 @@ class DrawLifeApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         Log.i(LOG_TAG, "Application.onCreate pid=${Process.myPid()}")
-        // 广播或 FCM 也可以创建应用进程，因此在这里注册宿主实现。
-        DemoFcmMessageHandler.initialize(this)
+        // 系统广播也可能拉起应用进程，因此在 Application 中注册宿主实现。
         BackgroundToolkit.initialize(
             this,
             BackgroundToolkit.Config(
                 foregroundNotification = DemoToolbarNotification,
                 dailyReminderNotification = DemoDailyReminderNotification,
-                fcmMessageHandler = DemoFcmMessageHandler,
                 heartbeat = DemoHeartbeat.config(this),
                 jobId = 100,
                 enablePeriodicWork = true,

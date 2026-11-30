@@ -73,13 +73,13 @@ internal object BackgroundTaskScheduler {
                 .addTag(workName)
                 .build()
 
-            // 进程重建时保留已有周期工作，包括当前正在执行的工作。
+            // 进程重建或从旧版升级时原地更新已有周期任务（含迁移后的 Worker 类名），并保留原有调度进度与正在执行的任务。
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 workName,
-                ExistingPeriodicWorkPolicy.KEEP,
+                ExistingPeriodicWorkPolicy.UPDATE,
                 request
             )
-            Log.i(LOG_TAG, "Periodic work requested: $workName, 15 minutes, CONNECTED, KEEP")
+            Log.i(LOG_TAG, "Periodic work requested: $workName, 15 minutes, CONNECTED, UPDATE")
         } catch (exception: Exception) {
             Log.e(LOG_TAG, "Unable to enqueue $workName", exception)
         }

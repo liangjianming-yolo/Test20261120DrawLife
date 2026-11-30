@@ -2,6 +2,7 @@ package com.drawlife.backgroundtoolkit
 
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import com.drawlife.backgroundtoolkit.background.DrawLifeForegroundService
 import com.drawlife.backgroundtoolkit.background.ForegroundServiceReceiver
@@ -9,8 +10,6 @@ import com.drawlife.backgroundtoolkit.background.alarm.AlarmReminderScheduler
 import com.drawlife.backgroundtoolkit.background.alarm.AlarmScheduleStatus
 import com.drawlife.backgroundtoolkit.background.alarm.DailyAlarmPlan
 import com.drawlife.backgroundtoolkit.background.work.BackgroundTaskScheduler
-import com.drawlife.backgroundtoolkit.fcm.FcmMessageHandler
-import com.drawlife.backgroundtoolkit.fcm.ToolkitFcm
 import com.drawlife.backgroundtoolkit.heartbeat.HeartbeatConfig
 import com.drawlife.backgroundtoolkit.heartbeat.ProcessHeartbeat
 
@@ -22,7 +21,6 @@ object BackgroundToolkit {
     data class Config(
         val foregroundNotification: ForegroundNotificationProvider? = null,
         val dailyReminderNotification: DailyReminderNotificationProvider? = null,
-        val fcmMessageHandler: FcmMessageHandler? = null,
         val jobId: Int? = null,
         val enablePeriodicWork: Boolean = false,
         val periodicWorkName: String = "com.drawlife.backgroundtoolkit.periodic",
@@ -43,18 +41,21 @@ object BackgroundToolkit {
 
         val appContext = context.applicationContext
         configuration = config
-        config.heartbeat?.let { ProcessHeartbeat.start(appContext, it) }
-        if (config.fcmMessageHandler != null && ToolkitFcm.isConfigured(appContext)) {
-            ToolkitFcm.requestRegistrationToken(appContext)
-        }
         if (config.foregroundNotification != null) ForegroundServiceReceiver.registerForProcess(appContext)
+        config.heartbeat?.let { ProcessHeartbeat.start(appContext, it) }
         restoreDailyReminders(appContext, source = "application")
         if (config.jobId != null) BackgroundTaskScheduler.scheduleJob(appContext)
         if (config.enablePeriodicWork) BackgroundTaskScheduler.schedulePeriodicWork(appContext)
+        // Job 拉起新进程时也会走到这里。start 会检查工具栏配置和服务运行状态。
+        DrawLifeForegroundService.start(appContext, source = "application")
     }
 
     fun refreshToolbar(context: Context, source: String = "activity_resume") {
         DrawLifeForegroundService.start(context, source = source, refreshNotification = true)
+    }
+
+    fun stopToolbar(context: Context) {
+        context.stopService(Intent(context, DrawLifeForegroundService::class.java))
     }
 
     fun toolbarNotificationsEnabled(context: Context): Boolean =
