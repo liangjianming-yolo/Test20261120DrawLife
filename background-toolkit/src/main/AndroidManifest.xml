@@ -24,6 +24,9 @@
         <receiver
             android:name=".background.alarm.AlarmReminderReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".background.alarm.IntervalAlarmReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".background.alarm.AlarmRestoreReceiver"

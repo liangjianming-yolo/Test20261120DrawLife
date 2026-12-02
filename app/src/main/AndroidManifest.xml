@@ -14,6 +14,21 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Test20261120DrawLife">
+        <service
+            android:name="com.drawlife.backgroundtoolkit.fcm.DrawLifeMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/demo_ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="@string/demo_fcm_channel_id" />
+
         <!-- 使用 Application 提供的 WorkManager 配置，保留 100 号 Job 的编号。 -->
         <provider
             android:name="androidx.startup.InitializationProvider"

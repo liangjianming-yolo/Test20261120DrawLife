@@ -7,15 +7,35 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.drawlife.backgroundtoolkit.BackgroundToolkit
 import com.drawlife.backgroundtoolkit.DailyReminderNotificationProvider
+import com.test.test20261120drawlife.LOG_TAG
 import com.test.test20261120drawlife.MainActivity
 import com.test.test20261120drawlife.R
 
 internal object DemoDailyReminderNotification : DailyReminderNotificationProvider {
     override val channelId = "draw_life_reminders"
     private const val CLICK_REQUEST_CODE = 34954
+
+    /** 间隔闹钟与每日提醒共用提醒渠道，使用独立的通知标识。 */
+    fun onIntervalAlarm(context: Context) {
+        if (!BackgroundToolkit.reminderNotificationsEnabled(context)) {
+            Log.i(LOG_TAG, "Interval alarm fired with reminder notifications disabled")
+            return
+        }
+        val notification = createNotification(
+            context, null, context.getString(R.string.interval_notification_title),
+            context.getString(R.string.interval_notification_message)
+        )
+        try {
+            requireNotNull(context.getSystemService(NotificationManager::class.java))
+                .notify("draw_life_interval_alarm", 1, notification)
+        } catch (exception: SecurityException) {
+            Log.w(LOG_TAG, "Interval alarm notification permission rejected", exception)
+        }
+    }
 
     override fun createNotification(
         context: Context,

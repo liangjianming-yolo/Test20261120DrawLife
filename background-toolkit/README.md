@@ -1,6 +1,6 @@
 # Background Toolkit
 
-`background-toolkit` 是可复用的 Android 库。它负责前台服务、每日闹钟、后台任务调度和进程内心跳。宿主提供通知的样式、文案和点击动作。
+`background-toolkit` 是可复用的 Android 库。它负责前台服务、每日闹钟、后台任务调度、进程内心跳和 Firebase Cloud Messaging（FCM）回调。宿主提供通知的样式、文案和点击动作。
 
 ## 接入步骤
 
@@ -15,11 +15,12 @@ BackgroundToolkit.initialize(
     BackgroundToolkit.Config(
         foregroundNotification = AppForegroundNotification,
         dailyReminderNotification = AppDailyReminderNotification,
+        fcmMessageHandler = AppFcmHandler,
     ),
 )
 ```
 
-上面的两个对象由宿主实现。配置里的对应字段默认为 `null`。库清单中的权限和组件会合并进宿主清单，按需检查合并结果。
+上面的宿主实现可按需提供。配置里的对应字段默认为 `null`。库清单中的权限和组件会合并进宿主清单，按需检查合并结果。
 
 从旧版升级时，将 `enableForegroundToolbar` 和 `enableDailyReminder` 分别换为对应的宿主实现。`launchActivity` 和 `toolbarEntry()` 的导航逻辑移到宿主创建和读取 `PendingIntent` 的地方。
 
@@ -55,6 +56,47 @@ BackgroundToolkit.cancelDailyReminder(this, key = "daily-summary")
 这里的字符串资源由宿主定义。旧版无 key 的计划在 `readDailyReminders()` 中对应 `null`，旧计划的标题和正文也可能为空。宿主可在通知实现中补上默认文案。库以 `setExact()` 注册每日闹钟。缺少精确闹钟权限时仍会保存计划，授权后可恢复注册。开机、应用更新、系统时间或时区变化也会触发恢复。
 
 所有每日提醒都有工具库专用的通知标签，宿主的前台服务可以沿用原通知 ID。升级后，再次展示或取消某个提醒时，工具库会撤下能确认属于它的旧通知。如果旧通知指向的 Activity 已移除，可在通知栏手动划掉这条旧提醒。
+
+## 非精确间隔闹钟
+
+宿主在 `BackgroundToolkit.Config` 中提供 `onIntervalAlarm` 回调即可启用。默认间隔为 8 小时。工具库使用 `AlarmManager.set(ELAPSED_REALTIME_WAKEUP, …)`，每次收到广播先安排下一轮，再调用宿主回调。进程重建时沿用本轮到期时间，设备重启后按保存的间隔重新计时。
+
+测试页可输入整数分钟并查看上次实际触发时间。也可调用 `setIntervalAlarm(context, minutes)` 更新间隔，或用 `cancelIntervalAlarm(context)` 停止后续触发。系统省电时可能延后投递。示例宿主在提醒通知可用时发布测试通知，关闭精确闹钟权限仍可验证这条间隔闹钟。
+
+## FCM 消息服务
+
+宿主如需接收远程推送，应配置与 `applicationId` 匹配的 `google-services.json` 和 Google Services Gradle 插件。接入工具库回调时，传入 `com.drawlife.backgroundtoolkit.fcm.FcmMessageHandler`。它接收 `Context`、原始 `RemoteMessage` 和根据实际送达优先级生成的 `FcmDeliveryPriority`，取值为 `HIGH`、`NORMAL` 或 `UNKNOWN`。宿主据此决定是否展示、展示哪条通知，以及文案和频率。 [Demo 推送处理](../app/src/main/java/com/test/test20261120drawlife/fcm/DemoFcmMessageHandler.kt)
+
+宿主已有 `FirebaseMessagingService` 时，保留现有服务声明。可以由它直接处理推送，也可以调用 `ToolkitFcm.onMessageReceived(this, message)`，将消息交给配置的处理器。每条消息选择一条处理路径。
+
+宿主也可以在 `<application>` 中注册工具库提供的转发服务。它读取同一份 `fcmMessageHandler` 配置。
+
+```xml
+<service
+    android:name="com.drawlife.backgroundtoolkit.fcm.DrawLifeMessagingService"
+    android:exported="false">
+    <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+    </intent-filter>
+</service>
+```
+
+宿主的过滤条件只对进入 `onMessageReceived` 的消息生效。App 在后台时，带 `notification` 的标准消息通常由 Firebase SDK 直接展示。如果一类推送必须先经过业务过滤，发送端使用纯数据消息，并由宿主决定是否发布通知。 [Firebase 消息接收说明](https://firebase.google.com/docs/cloud-messaging/android/receive-messages)
+
+Firebase SDK 自动展示的通知可使用宿主自己的默认图标和渠道。在 `<application>` 中添加下面的配置，并由宿主在初始化时创建同 ID 的通知渠道。
+
+```xml
+<meta-data
+    android:name="com.google.firebase.messaging.default_notification_icon"
+    android:resource="@drawable/ic_notification" />
+<meta-data
+    android:name="com.google.firebase.messaging.default_notification_channel_id"
+    android:value="@string/fcm_channel_id" />
+```
+
+宿主确需通过高优先级推送触发服务时，可在现有服务或配置的处理器中调用 `ToolkitFcm.requestForegroundToolbar(context, message)`。这个入口需要宿主提供 `foregroundNotification`，且消息实际送达为 `HIGH`。采用现有服务的宿主可以直接调用，只配置前台服务通知。最终能否启动由 Android 决定。 [Firebase 消息优先级](https://firebase.google.com/docs/cloud-messaging/android-message-priority)
+
+需要工具库保存注册 Token 时，可调用 `ToolkitFcm.requestRegistrationToken(context)` 获取当前值。如果使用自有 `FirebaseMessagingService`，在它的 `onNewToken(token)` 中调用 `ToolkitFcm.onNewToken(this, token)`，以后每次刷新都会更新应用私有目录中的 `noBackupFilesDir/drawlife-fcm-registration.json`。Token 缓存可独立于 `fcmMessageHandler` 使用。工具库自带的消息服务已转发这个回调。
 
 ## 进程内 Timer 心跳
 

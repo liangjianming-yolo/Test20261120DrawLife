@@ -29,8 +29,25 @@
     <string name="alarm_permission_needed">计划已保存，请开启“闹钟和提醒”权限后恢复注册。</string>
     <string name="alarm_error">保存或注册失败，请重试并查看 DrawLife 日志。</string>
     <string name="alarm_select_time">选择每日提醒时间</string>
-    <string name="alarm_permission_settings">闹钟权限设置</string>
+    <string name="alarm_permission_settings">去系统设置开启精确闹钟权限</string>
+    <string name="alarm_permission_revoke">去系统设置关闭精确闹钟权限</string>
+    <string name="alarm_permission_on">精确闹钟权限已开启</string>
+    <string name="alarm_permission_off">精确闹钟权限已关闭</string>
     <string name="alarm_cancel">取消每日提醒</string>
     <string name="alarm_notifications_disabled">测试提醒通知已关闭，到点后无法在通知栏展示。</string>
-    <string name="alarm_settings_unavailable">无法打开闹钟权限页面，请在系统应用设置中开启。</string>
+    <string name="alarm_settings_unavailable">无法打开闹钟权限页面，请在系统设置中查找“闹钟和提醒”。</string>
+    <string name="interval_alarm_title">非精确闹钟测试</string>
+    <string name="interval_alarm_instructions">默认间隔为 8 小时，短测可填 1 或 2 分钟。系统可能延后投递，每次收到后再安排下一轮。</string>
+    <string name="interval_alarm_enabled">已开启，当前间隔 %1$d 分钟</string>
+    <string name="interval_alarm_stopped">已停止</string>
+    <string name="interval_alarm_next">下次预计触发 %1$s</string>
+    <string name="interval_alarm_last">上次实际触发 %1$s</string>
+    <string name="interval_alarm_never_triggered">尚未收到过间隔闹钟</string>
+    <string name="interval_alarm_minutes">间隔（分钟）</string>
+    <string name="interval_alarm_invalid">请输入大于 0 的有效整数分钟数。</string>
+    <string name="interval_alarm_set">按此间隔计时</string>
+    <string name="interval_alarm_stop">停止间隔闹钟</string>
+    <string name="interval_alarm_error">操作失败，请重试并查看 DrawLife 日志。</string>
+    <string name="interval_notification_title">间隔闹钟测试提醒</string>
+    <string name="interval_notification_message">已收到本轮非精确闹钟，点击查看实际触发时间。</string>
 </resources>

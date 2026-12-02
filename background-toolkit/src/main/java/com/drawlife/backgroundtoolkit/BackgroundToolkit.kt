@@ -9,7 +9,11 @@ import com.drawlife.backgroundtoolkit.background.ForegroundServiceReceiver
 import com.drawlife.backgroundtoolkit.background.alarm.AlarmReminderScheduler
 import com.drawlife.backgroundtoolkit.background.alarm.AlarmScheduleStatus
 import com.drawlife.backgroundtoolkit.background.alarm.DailyAlarmPlan
+import com.drawlife.backgroundtoolkit.background.alarm.IntervalAlarmScheduler
+import com.drawlife.backgroundtoolkit.background.alarm.IntervalAlarmState
 import com.drawlife.backgroundtoolkit.background.work.BackgroundTaskScheduler
+import com.drawlife.backgroundtoolkit.fcm.FcmMessageHandler
+import com.drawlife.backgroundtoolkit.fcm.ToolkitFcm
 import com.drawlife.backgroundtoolkit.heartbeat.HeartbeatConfig
 import com.drawlife.backgroundtoolkit.heartbeat.ProcessHeartbeat
 
@@ -25,7 +29,10 @@ object BackgroundToolkit {
         val enablePeriodicWork: Boolean = false,
         val periodicWorkName: String = "com.drawlife.backgroundtoolkit.periodic",
         val legacyJobServiceName: String? = null,
-        val heartbeat: HeartbeatConfig? = null
+        val heartbeat: HeartbeatConfig? = null,
+        /** 启用单次非精确闹钟；每次收到广播并续排后，在主线程执行宿主的简短检查。 */
+        val onIntervalAlarm: ((Context) -> Unit)? = null,
+        val fcmMessageHandler: FcmMessageHandler? = null
     )
 
     @Volatile
@@ -43,7 +50,11 @@ object BackgroundToolkit {
         configuration = config
         if (config.foregroundNotification != null) ForegroundServiceReceiver.registerForProcess(appContext)
         config.heartbeat?.let { ProcessHeartbeat.start(appContext, it) }
+        if (config.fcmMessageHandler != null && ToolkitFcm.isConfigured(appContext)) {
+            ToolkitFcm.requestRegistrationToken(appContext)
+        }
         restoreDailyReminders(appContext, source = "application")
+        if (config.onIntervalAlarm != null) IntervalAlarmScheduler.restore(appContext)
         if (config.jobId != null) BackgroundTaskScheduler.scheduleJob(appContext)
         if (config.enablePeriodicWork) BackgroundTaskScheduler.schedulePeriodicWork(appContext)
         // Job 拉起新进程时也会走到这里。start 会检查工具栏配置和服务运行状态。
@@ -73,6 +84,17 @@ object BackgroundToolkit {
 
     fun canScheduleExactAlarms(context: Context): Boolean =
         AlarmReminderScheduler.canScheduleExactAlarms(context)
+
+    fun readIntervalAlarm(context: Context): IntervalAlarmState = IntervalAlarmScheduler.read(context)
+
+    /** 从现在起按指定分钟数重新计时，独立于每日精确提醒。 */
+    fun setIntervalAlarm(context: Context, minutes: Int): Boolean =
+        IntervalAlarmScheduler.configure(context, minutes)
+
+    fun cancelIntervalAlarm(context: Context): Boolean = IntervalAlarmScheduler.cancel(context)
+
+    fun listenForIntervalAlarmChanges(context: Context, onChange: () -> Unit): AutoCloseable =
+        IntervalAlarmScheduler.listen(context, onChange)
 
     @JvmOverloads
     fun readDailyReminder(context: Context, key: String? = null): DailyAlarmPlan? =
